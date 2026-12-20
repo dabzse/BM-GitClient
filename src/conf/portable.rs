@@ -411,10 +411,14 @@ mod tests {
         let dec_home = decode_path_with(&enc_home, Some(&usb_b), Some(&home_b));
         assert_eq!(PathBuf::from(dec_home), canon_best_effort(&proj_b));
 
-        // External absolute paths keep a clean single leading slash.
+        // External absolute paths keep a clean single leading slash / drive prefix.
+        #[cfg(windows)]
+        let (ext_in, ext_expected) = (r"Z:\opt\repos\external", "Z:/opt/repos/external");
+        #[cfg(not(windows))]
+        let (ext_in, ext_expected) = ("/opt/repos/external", "/opt/repos/external");
         assert_eq!(
-            encode_path_with("/opt/repos/external", Some(&usb_a), Some(&home_a)),
-            "/opt/repos/external"
+            encode_path_with(ext_in, Some(&usb_a), Some(&home_a)),
+            ext_expected
         );
     }
 

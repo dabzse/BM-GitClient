@@ -283,11 +283,13 @@ impl WorkspaceStore {
     /// Remove a repository path from a workspace.
     pub fn remove_repo(&mut self, workspace_name: &str, repo_path: &str) -> bool {
         let norm = Self::normalize_path(repo_path);
+        let canon = portable::decode_path(&portable::encode_path(repo_path));
         let Some(ws) = self.find_mut(workspace_name) else {
             return false;
         };
         let before = ws.repo_paths.len();
-        ws.repo_paths.retain(|p| p != &norm && p != repo_path);
+        ws.repo_paths
+            .retain(|p| p != &norm && p != repo_path && p != &canon);
         let removed = ws.repo_paths.len() != before;
         if removed {
             let _ = self.save();
