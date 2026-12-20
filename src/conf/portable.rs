@@ -406,16 +406,10 @@ mod tests {
 
         // Decoded on another machine/user:
         let dec_usb = decode_path_with(&enc_usb, Some(&usb_b), Some(&home_b));
-        assert_eq!(
-            PathBuf::from(dec_usb),
-            std::fs::canonicalize(&repo_b).unwrap()
-        );
+        assert_eq!(PathBuf::from(dec_usb), canon_best_effort(&repo_b));
 
         let dec_home = decode_path_with(&enc_home, Some(&usb_b), Some(&home_b));
-        assert_eq!(
-            PathBuf::from(dec_home),
-            std::fs::canonicalize(&proj_b).unwrap()
-        );
+        assert_eq!(PathBuf::from(dec_home), canon_best_effort(&proj_b));
 
         // External absolute paths keep a clean single leading slash.
         assert_eq!(
@@ -441,7 +435,7 @@ mod tests {
         assert!(loc_marker.is_portable);
         assert_eq!(
             loc_marker.config_dir,
-            std::fs::canonicalize(&exe_dir).unwrap().join(PORTABLE_DATA_DIR)
+            canon_best_effort(&exe_dir).join(PORTABLE_DATA_DIR)
         );
     }
 }

@@ -336,15 +336,22 @@ mod tests {
         assert!(store.create("Backend").is_err());
         assert!(store.create("   ").is_err());
 
-        let added = store.add_repo("Backend", "/tmp/repo-a").unwrap();
+        let repo_a = dir.0.join("repo-a").to_string_lossy().into_owned();
+        let ui_1 = dir.0.join("ui-1").to_string_lossy().into_owned();
+        let ui_2 = dir.0.join("ui-2").to_string_lossy().into_owned();
+        let expected_repo_a = crate::conf::portable::decode_path(&crate::conf::portable::encode_path(&repo_a));
+        let expected_ui_1 = crate::conf::portable::decode_path(&crate::conf::portable::encode_path(&ui_1));
+        let expected_ui_2 = crate::conf::portable::decode_path(&crate::conf::portable::encode_path(&ui_2));
+
+        let added = store.add_repo("Backend", &repo_a).unwrap();
         assert!(added);
         // Duplicate normalized path is ignored.
-        let added_dup = store.add_repo("Backend", "/tmp/repo-a").unwrap();
+        let added_dup = store.add_repo("Backend", &repo_a).unwrap();
         assert!(!added_dup);
         assert_eq!(store.find("Backend").unwrap().repo_paths.len(), 1);
 
         store
-            .upsert_from_paths("Frontend", ["/tmp/ui-1", "/tmp/ui-2", "/tmp/ui-1"])
+            .upsert_from_paths("Frontend", [ui_1.as_str(), ui_2.as_str(), ui_1.as_str()])
             .unwrap();
         assert_eq!(store.find("Frontend").unwrap().repo_paths.len(), 2);
 
@@ -355,15 +362,21 @@ mod tests {
         // Reload from disk and verify contents survive round-trip.
         let reloaded = WorkspaceStore::load_from(&path);
         assert_eq!(reloaded.workspaces().len(), 2);
-        assert_eq!(reloaded.find("Core Services").unwrap().repo_paths, vec!["/tmp/repo-a"]);
+        assert_eq!(
+            reloaded.find("Core Services").unwrap().repo_paths,
+            vec![expected_repo_a]
+        );
         assert_eq!(
             reloaded.find("Frontend").unwrap().repo_paths,
-            vec!["/tmp/ui-1", "/tmp/ui-2"]
+            vec![expected_ui_1, expected_ui_2.clone()]
         );
 
         let mut reloaded = reloaded;
-        assert!(reloaded.remove_repo("Frontend", "/tmp/ui-1"));
-        assert_eq!(reloaded.find("Frontend").unwrap().repo_paths, vec!["/tmp/ui-2"]);
+        assert!(reloaded.remove_repo("Frontend", &ui_1));
+        assert_eq!(
+            reloaded.find("Frontend").unwrap().repo_paths,
+            vec![expected_ui_2]
+        );
         assert!(reloaded.delete("Core Services"));
         assert_eq!(reloaded.workspaces().len(), 1);
     }

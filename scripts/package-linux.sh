@@ -71,7 +71,7 @@ install -m 755 "${BIN_PATH}" %{buildroot}%{_bindir}/bm-git-client
 install -m 644 "${ROOT_DIR}/assets/bm-git-client.desktop" %{buildroot}%{_datadir}/applications/bm-git-client.desktop
 install -m 644 "${ROOT_DIR}/assets/bm-git-client.svg" %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/bm-git-client.svg
 install -m 644 "${ROOT_DIR}/LICENSE.md" %{buildroot}%{_licensedir}/%{name}/LICENSE.md
-[[ -f "${ROOT_DIR}/LICENSE" ]] && install -m 644 "${ROOT_DIR}/LICENSE" %{buildroot}%{_licensedir}/%{name}/LICENSE
+install -m 644 "${ROOT_DIR}/LICENSE" %{buildroot}%{_licensedir}/%{name}/LICENSE
 
 %files
 %{_bindir}/bm-git-client
