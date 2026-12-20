@@ -1,0 +1,273 @@
+name: Release Packages
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version override (defaults to Cargo.toml version or tag without leading v)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux-x86_64:
+    name: Linux (.rpm, .deb, .tar.xz, Portable, .AppImage)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [[ -n "${{ inputs.version }}" ]]; then
+            VER="${{ inputs.version }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+          else
+            VER="$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Install build and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake pkg-config \
+            libssl-dev zlib1g-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxkbcommon-dev libwayland-dev libgl-dev libgtk-3-dev \
+            rpm xz-utils zstd curl file git
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Download appimagetool
+        run: |
+          curl -fsSL -o /tmp/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+
+      - name: Build Linux packages
+        env:
+          APPIMAGETOOL: /tmp/appimagetool
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+        run: ./scripts/package-linux.sh "${{ steps.ver.outputs.version }}"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-x86_64
+          path: dist/*
+
+  arch-linux:
+    name: Arch Linux (.pkg.tar.zst)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install Arch build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            rust cmake pkgconf openssl zlib libxcb libxkbcommon wayland mesa gtk3 git curl zstd
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [[ -n "${{ inputs.version }}" ]]; then
+            VER="${{ inputs.version }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+          else
+            VER="$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Arch package with makepkg
+        run: |
+          useradd -m builder || true
+          chown -R builder:builder "${GITHUB_WORKSPACE}"
+          mkdir -p "${GITHUB_WORKSPACE}/dist"
+          chown -R builder:builder "${GITHUB_WORKSPACE}/dist"
+          su - builder -c "
+            set -euo pipefail
+            WORKDIR=\$(mktemp -d)
+            cp '${GITHUB_WORKSPACE}/packaging/arch/PKGBUILD' \"\${WORKDIR}/PKGBUILD\"
+            sed -i 's/^pkgver=.*/pkgver=${{ steps.ver.outputs.version }}/' \"\${WORKDIR}/PKGBUILD\"
+            cd \"\${WORKDIR}\"
+            BM_SRC_ROOT='${GITHUB_WORKSPACE}' CARGO_TARGET_DIR='${GITHUB_WORKSPACE}/target' makepkg -s --noconfirm
+            cp ./*.pkg.tar.zst '${GITHUB_WORKSPACE}/dist/'
+          "
+
+      - name: Upload Arch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-arch-x86_64
+          path: dist/*.pkg.tar.zst
+
+  windows-x86_64:
+    name: Windows (.zip & Portable .zip)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ inputs.version }}" -ne "") {
+            $ver = "${{ inputs.version }}"
+          } elseif ("${{ github.ref }}" -like "refs/tags/v*") {
+            $ver = "${{ github.ref }}".Substring(11)
+          } else {
+            $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          }
+          "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package Windows standard and portable zips
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          $stdDir = "stage\bm-git-client-$ver-windows-x86_64"
+          New-Item -ItemType Directory -Force -Path $stdDir | Out-Null
+          Copy-Item target\release\bm-git-client.exe $stdDir\
+          Copy-Item LICENSE, LICENSE.md, README.md, README_hu.md $stdDir\
+          Compress-Archive -Path "$stdDir\*" -DestinationPath "dist\bm-git-client-$ver-windows-x86_64.zip" -Force
+
+          $portDir = "stage\bm-git-client-$ver-windows-x86_64-portable"
+          New-Item -ItemType Directory -Force -Path "$portDir\bm-git-client-data" | Out-Null
+          Copy-Item target\release\bm-git-client.exe $portDir\
+          "Presence of this file enables BM::GitClient portable config beside the binary." | Set-Content -Path "$portDir\bm-git-client.portable" -Encoding UTF8
+          Copy-Item LICENSE, LICENSE.md, README.md, README_hu.md $portDir\
+          Compress-Archive -Path "$portDir\*" -DestinationPath "dist\bm-git-client-$ver-windows-x86_64-portable.zip" -Force
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows-x86_64
+          path: dist/*.zip
+
+  macos-universal:
+    name: macOS (Universal .dmg & Portable .zip)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [[ -n "${{ inputs.version }}" ]]; then
+            VER="${{ inputs.version }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+          else
+            VER="$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain (arm64 + x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build universal macOS binary
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          mkdir -p target/universal
+          lipo -create -output target/universal/bm-git-client \
+            target/aarch64-apple-darwin/release/bm-git-client \
+            target/x86_64-apple-darwin/release/bm-git-client
+
+      - name: Package .dmg and portable .zip
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          mkdir -p dist stage/dmg "stage/BM::GitClient.app/Contents/MacOS" "stage/BM::GitClient.app/Contents/Resources"
+          cp target/universal/bm-git-client "stage/BM::GitClient.app/Contents/MacOS/bm-git-client"
+          chmod +x "stage/BM::GitClient.app/Contents/MacOS/bm-git-client"
+          sed "s|<string>0.1.0</string>|<string>${VER}</string>|g" packaging/macos/Info.plist \
+            > "stage/BM::GitClient.app/Contents/Info.plist"
+          cp assets/bm-git-client.svg "stage/BM::GitClient.app/Contents/Resources/bm-git-client.svg"
+
+          cp -R "stage/BM::GitClient.app" stage/dmg/
+          ln -s /Applications stage/dmg/Applications
+          hdiutil create -volname "BM::GitClient ${VER}" -srcfolder stage/dmg -ov -format UDZO \
+            "dist/BM_GitClient-${VER}-macos-universal.dmg"
+
+          PORT_DIR="stage/bm-git-client-${VER}-macos-universal-portable"
+          mkdir -p "${PORT_DIR}"
+          cp -R "stage/BM::GitClient.app" "${PORT_DIR}/"
+          mkdir -p "${PORT_DIR}/BM::GitClient.app/Contents/MacOS/bm-git-client-data"
+          printf 'Presence of this file enables BM::GitClient portable config beside the binary.\n' \
+            > "${PORT_DIR}/BM::GitClient.app/Contents/MacOS/bm-git-client.portable"
+          cp LICENSE LICENSE.md README.md README_hu.md "${PORT_DIR}/"
+          (cd stage && zip -r "../dist/BM_GitClient-${VER}-macos-universal-portable.zip" "bm-git-client-${VER}-macos-universal-portable")
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-universal
+          path: dist/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [linux-x86_64, arch-linux, windows-x86_64, macos-universal]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
