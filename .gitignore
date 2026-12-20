@@ -1,0 +1,29 @@
+# Rust / Cargo
+target/
+**/*.rs.bk
+
+# Packaging & release artifacts
+dist/
+stage/
+*.rpm
+*.deb
+*.pkg.tar.zst
+*.tar.xz
+*.AppImage
+*.dmg
+*.zip
+
+# Local portable test data & credentials
+bm-git-client-data/
+bm-git-client.portable
+
+# Editors, OS & temp files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+.cache
+*.swp
+*.swo
+*~

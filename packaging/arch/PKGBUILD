@@ -1,0 +1,46 @@
+# Maintainer: Mihaly Nyilas
+pkgname=bm-git-client
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Fast, simple, cross-platform graphical Git client written in Rust"
+arch=('x86_64' 'aarch64')
+url="https://github.com/dabzse/BM-GitClient"
+license=('AGPL-3.0-or-later')
+depends=(
+  'openssl'
+  'zlib'
+  'libxcb'
+  'libxkbcommon'
+  'wayland'
+  'mesa'
+  'gtk3'
+  'git'
+  'curl'
+)
+makedepends=('cargo' 'cmake' 'pkgconf')
+options=('!lto')
+
+build() {
+  local src_root="${BM_SRC_ROOT:-$startdir/../..}"
+  cd "$src_root"
+  export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$srcdir/target}"
+  cargo build --release --locked
+}
+
+package() {
+  local src_root="${BM_SRC_ROOT:-$startdir/../..}"
+  local target_dir="${CARGO_TARGET_DIR:-$srcdir/target}"
+
+  install -Dm755 "$target_dir/release/bm-git-client" \
+    "$pkgdir/usr/bin/bm-git-client"
+  install -Dm644 "$src_root/assets/bm-git-client.desktop" \
+    "$pkgdir/usr/share/applications/bm-git-client.desktop"
+  install -Dm644 "$src_root/assets/bm-git-client.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/bm-git-client.svg"
+  install -Dm644 "$src_root/LICENSE.md" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
+  if [[ -f "$src_root/LICENSE" ]]; then
+    install -Dm644 "$src_root/LICENSE" \
+      "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  fi
+}

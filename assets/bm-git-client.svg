@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    <rect x="2" y="2" width="60" height="60" rx="14" ry="14" fill="#181e2c" stroke="#2c3a54" stroke-width="2"/>
+    <!-- Main blue trunk (even 13px spacing between nodes) -->
+    <path d="M32 11 L32 50" stroke="#58a6ff" stroke-width="4" stroke-linecap="round"/>
+    <!-- Left red branch from upper-middle blue node -->
+    <path d="M32 24 C32 17, 16 21, 16 14" fill="none" stroke="#e04848" stroke-width="4" stroke-linecap="round"/>
+    <!-- Right green branch -->
+    <path d="M32 37 C32 30, 48 34, 48 27" fill="none" stroke="#46c878" stroke-width="4" stroke-linecap="round"/>
+    <!-- Nodes -->
+    <circle cx="32" cy="11" r="5" fill="#58a6ff" stroke="#181e2c" stroke-width="1.8"/>
+    <circle cx="32" cy="24" r="5" fill="#58a6ff" stroke="#181e2c" stroke-width="1.8"/>
+    <circle cx="32" cy="50" r="5" fill="#58a6ff" stroke="#181e2c" stroke-width="1.8"/>
+    <circle cx="16" cy="14" r="5" fill="#8a0303" stroke="#181e2c" stroke-width="1.8"/>
+    <circle cx="32" cy="37" r="4.5" fill="#46c878" stroke="#181e2c" stroke-width="1.8"/>
+    <circle cx="48" cy="27" r="5" fill="#f0c450" stroke="#181e2c" stroke-width="1.8"/>
+</svg>

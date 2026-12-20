@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=BM::GitClient
+GenericName=Git Client
+Comment=Fast, clean graphical Git client written in Rust
+Exec=bm-git-client %f
+Icon=bm-git-client
+Terminal=false
+Categories=Development;RevisionControl;
+StartupNotify=true
+StartupWMClass=bm-git-client
+MimeType=inode/directory;
