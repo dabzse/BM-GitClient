@@ -348,7 +348,7 @@ mod tests {
             assert!(raw.contains("~/projects/demo"));
 
             let loaded = Settings::load_from(&tmp);
-            assert!(loaded.last_path.ends_with("projects/demo"));
+            assert!(loaded.last_path.replace('\\', "/").ends_with("projects/demo"));
             assert_eq!(loaded.last_open_repos.len(), 1);
             let _ = std::fs::remove_file(&tmp);
         }

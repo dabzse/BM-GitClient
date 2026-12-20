@@ -1385,6 +1385,7 @@ mod tests {
         let mut cfg = repo.inner().config().unwrap();
         cfg.set_str("user.name", "Test User").unwrap();
         cfg.set_str("user.email", "test@example.com").unwrap();
+        cfg.set_bool("core.autocrlf", false).unwrap();
         repo
     }
 
@@ -1685,6 +1686,7 @@ mod tests {
             let mut cfg = repo_b.inner().config().unwrap();
             cfg.set_str("user.name", "User B").unwrap();
             cfg.set_str("user.email", "b@example.com").unwrap();
+            cfg.set_bool("core.autocrlf", false).unwrap();
         }
         std::fs::write(dir_b.0.join("b.md"), "from b\n").unwrap();
         repo_b.stage(&["b.md"]).unwrap();
@@ -1729,6 +1731,12 @@ mod tests {
         let dir_b = TempRepoDir::new("remote_track_b");
         let _ = std::fs::remove_dir_all(&dir_b.0);
         let mut repo_b = Repository::clone(url, &dir_b.0, false).unwrap();
+        {
+            let mut cfg = repo_b.inner().config().unwrap();
+            cfg.set_str("user.name", "Test User").unwrap();
+            cfg.set_str("user.email", "test@example.com").unwrap();
+            cfg.set_bool("core.autocrlf", false).unwrap();
+        }
         assert!(repo_b.checkout_remote_branch("origin/HEAD").is_err());
 
         let local = repo_b.checkout_remote_branch("origin/feature").unwrap();
@@ -1776,6 +1784,7 @@ mod tests {
             let mut cfg = repo_b.inner().config().unwrap();
             cfg.set_str("user.name", "User B").unwrap();
             cfg.set_str("user.email", "b@example.com").unwrap();
+            cfg.set_bool("core.autocrlf", false).unwrap();
         }
         std::fs::write(dir_b.0.join("b.txt"), "two\n").unwrap();
         repo_b.stage(&["b.txt"]).unwrap();

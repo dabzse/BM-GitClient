@@ -258,8 +258,43 @@ pub fn initialize_portable_folder_beside_exe() -> Result<PathBuf, String> {
     Ok(data_dir)
 }
 
+fn strip_windows_verbatim(p: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = p.to_string_lossy();
+        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{}", rest));
+        }
+        if let Some(rest) = s.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    p
+}
+
 fn canon_best_effort(p: &Path) -> PathBuf {
-    std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
+    if let Ok(canon) = std::fs::canonicalize(p) {
+        return strip_windows_verbatim(canon);
+    }
+    let mut tail = Vec::new();
+    let mut cur = p;
+    while !cur.exists() {
+        let Some(name) = cur.file_name() else {
+            return strip_windows_verbatim(p.to_path_buf());
+        };
+        tail.push(name.to_os_string());
+        let Some(parent) = cur.parent() else {
+            return strip_windows_verbatim(p.to_path_buf());
+        };
+        cur = parent;
+    }
+    let mut out = std::fs::canonicalize(cur)
+        .map(strip_windows_verbatim)
+        .unwrap_or_else(|_| strip_windows_verbatim(cur.to_path_buf()));
+    for seg in tail.into_iter().rev() {
+        out.push(seg);
+    }
+    out
 }
 
 fn make_abs(p: &Path) -> PathBuf {

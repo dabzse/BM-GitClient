@@ -392,6 +392,8 @@ mod tests {
         assert_eq!(imported, 1);
         let merged = &dst.find("Team").unwrap().repo_paths;
         assert_eq!(merged.len(), 2);
-        assert!(merged.iter().any(|p| p.ends_with("portable_test_repo")));
+        assert!(merged
+            .iter()
+            .any(|p| p.replace('\\', "/").ends_with("portable_test_repo")));
     }
 }
