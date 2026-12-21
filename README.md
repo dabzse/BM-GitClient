@@ -73,7 +73,7 @@ Extract `bm-git-client-*-windows-x86_64.zip` and run `bm-git-client.exe` (or use
 
 ### macOS (`.dmg`)
 
-Open `BM_GitClient-*-macos-universal.dmg` and drag `BM::GitClient.app` into `/Applications` (or use the `-portable.zip` package).
+Open `BM_GitClient-*-macos-arm64.dmg` and drag `BM::GitClient.app` into `/Applications` (or use the `-portable.zip` package).
 
 ---
 
@@ -84,7 +84,7 @@ Open `BM_GitClient-*-macos-universal.dmg` and drag `BM::GitClient.app` into `/Ap
 - **Ready-made portable archives**:
   - Linux: `bm-git-client-*-linux-x86_64-portable.tar.xz`
   - Windows: `bm-git-client-*-windows-x86_64-portable.zip`
-  - macOS: `BM_GitClient-*-macos-universal-portable.zip`
+  - macOS: `BM_GitClient-*-macos-arm64-portable.zip`
 - **How portable mode is activated** (in priority order):
   1. CLI flag `--config-dir <path>` (or `--config-dir=<path>`)
   2. CLI flag `--portable` (stores config in `bm-git-client-data/` beside the executable)

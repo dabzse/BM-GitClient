@@ -73,7 +73,7 @@ Csomagold ki a `bm-git-client-*-windows-x86_64.zip` fájlt és indítsd el a `bm
 
 ### macOS (`.dmg`)
 
-Nyisd meg a `BM_GitClient-*-macos-universal.dmg` képfájlt, és húzd a `BM::GitClient.app` alkalmazást az `/Applications` mappába (vagy használd a `-portable.zip` változatot).
+Nyisd meg a `BM_GitClient-*-macos-arm64.dmg` képfájlt, és húzd a `BM::GitClient.app` alkalmazást az `/Applications` mappába (vagy használd a `-portable.zip` változatot).
 
 ---
 
@@ -84,7 +84,7 @@ A `BM::GitClient` beépítetten támogatja a hordozható működést, így minde
 - **Előre csomagolt portable kiadások**:
   - Linux: `bm-git-client-*-linux-x86_64-portable.tar.xz`
   - Windows: `bm-git-client-*-windows-x86_64-portable.zip`
-  - macOS: `BM_GitClient-*-macos-universal-portable.zip`
+  - macOS: `BM_GitClient-*-macos-arm64-portable.zip`
 - **A portable mód aktiválási sorrendje**:
   1. `--config-dir <útvonal>` (vagy `--config-dir=<útvonal>`) parancssori kapcsoló
   2. `--portable` parancssori kapcsoló (a futtatható fájl melletti `bm-git-client-data/` mappát használja)
